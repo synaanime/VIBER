@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VibeRadio</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body { background: #000; color: white; font-family: sans-serif; }
+        .gradient-bg { background: linear-gradient(135deg, #1db954 0%, #191414 100%); min-height: 100vh; }
+    </style>
+</head>
+<body class="gradient-bg flex items-center justify-center p-6">
+    <div class="bg-black/60 backdrop-blur-xl p-8 rounded-[2rem] w-full max-w-md shadow-2xl border border-white/10">
+        <h1 class="text-3xl font-black mb-8 tracking-tighter italic">VIBE_RADIO</h1>
+        
+        <div class="space-y-6">
+            <div>
+                <label class="text-xs uppercase font-bold text-gray-400">Select Genre</label>
+                <select id="genre" class="w-full bg-white/5 border border-white/10 p-3 rounded-xl mt-2 outline-none focus:border-green-500">
+                    <option value="pop">Pop</option>
+                    <option value="rock">Rock</option>
+                    <option value="hip-hop">Hip-Hop</option>
+                    <option value="house">House</option>
+                    <option value="indie">Indie</option>
+                    <option value="jazz">Jazz</option>
+                </select>
+            </div>
+
+            <div>
+                <div class="flex justify-between text-xs uppercase font-bold text-gray-400">
+                    <label>Artist Niche-ness</label>
+                    <span id="nicheLabel">Mainstream</span>
+                </div>
+                <input type="range" id="niche" min="1" max="100" value="80" class="w-full mt-4 accent-green-500">
+            </div>
+
+            <button id="refreshBtn" class="w-full bg-green-500 hover:bg-green-400 text-black font-black py-4 rounded-xl transition-all active:scale-95">
+                FIND NEW SONG
+            </button>
+        </div>
+
+        <div id="result" class="mt-8 pt-8 border-t border-white/10 hidden">
+            <img id="trackImg" class="w-full aspect-square object-cover rounded-lg mb-4 shadow-2xl" src="" alt="">
+            <h2 id="trackName" class="text-xl font-bold truncate"></h2>
+            <p id="artistName" class="text-green-400 mb-6"></p>
+            <div class="grid grid-cols-2 gap-3">
+                <a id="spotifyBtn" href="#" target="_blank" class="bg-[#1DB954] text-center py-2 rounded-lg text-xs font-bold uppercase">Spotify</a>
+                <a id="appleBtn" href="#" target="_blank" class="bg-[#FA243C] text-center py-2 rounded-lg text-xs font-bold uppercase">Apple</a>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const nicheSlider = document.getElementById('niche');
+        const nicheLabel = document.getElementById('nicheLabel');
+
+        nicheSlider.oninput = function() {
+            if(this.value < 30) nicheLabel.innerText = "Underground";
+            else if(this.value < 70) nicheLabel.innerText = "Alternative";
+            else nicheLabel.innerText = "Mainstream";
+        }
+
+        document.getElementById('refreshBtn').onclick = async () => {
+            const btn = document.getElementById('refreshBtn');
+            btn.innerText = "TUNING...";
+            
+            try {
+                const res = await fetch(`/.netlify/functions/get-song?genre=${document.getElementById('genre').value}&niche=${nicheSlider.value}`);
+                const data = await res.json();
+                const track = data.tracks[0];
+
+                document.getElementById('result').classList.remove('hidden');
+                document.getElementById('trackName').innerText = track.name;
+                document.getElementById('artistName').innerText = track.artists[0].name;
+                document.getElementById('trackImg').src = track.album.images[0].url;
+                document.getElementById('spotifyBtn').href = track.external_urls.spotify;
+                document.getElementById('appleBtn').href = `https://music.apple.com/search?term=${encodeURIComponent(track.name + ' ' + track.artists[0].name)}`;
+            } catch (err) {
+                alert("Error fetching song. Make sure your Environment Variables are set in Netlify!");
+            } finally {
+                btn.innerText = "FIND NEW SONG";
+            }
+        };
+    </script>
+</body>
+</html>
